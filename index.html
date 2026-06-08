@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MekSweeper - Cozy Keycap Edition</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f6f3ed; /* Warm Creamy White */
+      background-image: radial-gradient(#e6e1d6 1.2px, #f6f3ed 1.2px);
+      background-size: 24px 24px;
+    }
+    .font-mono-custom {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    /* Cozy Keyboard Shadows & Borders */
+    .keyboard-frame {
+      box-shadow: 
+        0 10px 30px rgba(110, 95, 80, 0.08), 
+        0 1px 3px rgba(110, 95, 80, 0.04),
+        inset 0 -4px 0 rgba(215, 208, 192, 0.5);
+      border: 1px solid #e1dbcf;
+      background-color: #fcfbfa;
+    }
+
+    /* Custom scrollbar for grid viewport */
+    .grid-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .grid-scroll::-webkit-scrollbar-track {
+      background: #f1ebd9;
+      border-radius: 6px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background: #d8cfbe;
+      border-radius: 6px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background: #c2b8a3;
+    }
+
+    /* 3D MECHANICAL KEYBOARD KEYCAPS STYLING */
+    .keycap-unrevealed {
+      background: linear-gradient(180deg, #ffffff 0%, #faf8f4 40%, #eeebe1 100%);
+      border-top: 1.5px solid #ffffff;
+      border-left: 1.5px solid #ffffff;
+      border-right: 1.5px solid #e5dfd3;
+      border-bottom: 3.5px solid #cfc7b5; /* Keycap Bezel Depth */
+      border-radius: 6px;
+      box-shadow: 0 3px 6px rgba(139, 126, 110, 0.15);
+      transition: all 0.06s ease;
+      position: relative;
+      top: 0;
+    }
+    .keycap-unrevealed:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #fdfcf9 40%, #e8e3d5 100%);
+      border-bottom-width: 4px;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(139, 126, 110, 0.22);
+    }
+    .keycap-unrevealed:active {
+      transform: translateY(3.5px);
+      border-bottom-width: 0px;
+      box-shadow: 0 0px 2px rgba(139, 126, 110, 0.1);
+    }
+
+    /* Revealed keys are "pressed down" and flat */
+    .keycap-revealed {
+      background-color: #eae5da;
+      border: 1.5px solid #dfd8c9;
+      border-top: 1.5px solid #cfc7b4; /* Inset shadow effect */
+      border-left: 1.5px solid #cfc7b4;
+      border-radius: 6px;
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 4px rgba(139, 126, 110, 0.15);
+    }
+
+    /* Highlight Keycap Accents (like Esc or Enter keys) */
+    .accent-red-key {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+      border-bottom-color: #b91c1c;
+      border-right-color: #dc2626;
+      border-top-color: #fecaca;
+      border-left-color: #fecaca;
+    }
+    .accent-red-key:hover {
+      background: linear-gradient(180deg, #fecaca 0%, #f87171 100%);
+    }
+
+    .accent-cream-key {
+      background: linear-gradient(180deg, #fefefe 0%, #eae5d7 100%);
+      border-bottom-color: #cfc6b0;
+      border-right-color: #dfd8c7;
+      border-top-color: #ffffff;
+      border-left-color: #ffffff;
+    }
+
+    /* Visual Colors for Minesweeper Numbers - Cozy Pastels */
+    .num-1 { color: #0284c7; font-weight: 800; } /* Soft Sky Blue */
+    .num-2 { color: #16a34a; font-weight: 800; } /* Soft Green */
+    .num-3 { color: #dc2626; font-weight: 800; } /* Soft Crimson Red */
+    .num-4 { color: #7c3aed; font-weight: 800; } /* Pastel Violet */
+    .num-5 { color: #ea580c; font-weight: 800; } /* Pastel Orange */
+    .num-6 { color: #0d9488; font-weight: 800; } /* Pastel Teal */
+    .num-7 { color: #374151; font-weight: 800; } /* Warm Charcoal */
+    .num-8 { color: #9d174d; font-weight: 800; } /* Pastel Magenta */
+
+    /* Custom keycap icons */
+    .animate-flag {
+      animation: flag-bounce 0.25s ease-out;
+    }
+    @keyframes flag-bounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2) translateY(-2px); }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col items-center justify-between p-4 md:p-6 select-none">
+
+  <!-- Header Banner -->
+  <header class="w-full max-w-4xl flex justify-between items-center mb-6">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center">
+        <i class="fa-solid fa-keyboard text-amber-700 text-2xl animate-pulse"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+          <span>MekSweeper</span>
+          <span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full font-bold">LUBED LINEAR</span>
+        </h1>
+        <p class="text-[10px] text-slate-500 font-bold tracking-widest uppercase">PBT Creamy Soundboard Protocol</p>
+      </div>
+    </div>
+    
+    <!-- Info Button -->
+    <button onclick="toggleModal('infoModal', true)" class="w-9 h-9 rounded-xl border border-slate-200 bg-white shadow-sm flex items-center justify-center hover:bg-slate-50 hover:border-amber-400 hover:text-amber-600 transition-all">
+      <i class="fa-solid fa-circle-info"></i>
+    </button>
+  </header>
+
+  <!-- Main Game Container (Stylized Keyboard Case) -->
+  <main class="w-full max-w-4xl flex-grow flex flex-col items-center justify-center">
+    
+    <!-- Keyboard Board Top Frame -->
+    <div class="w-full keyboard-frame rounded-2xl p-4 mb-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+      
+      <!-- Difficulty selectors (Styled like modular option switches) -->
+      <div class="flex flex-wrap gap-2.5 items-center justify-center">
+        <button onclick="setDifficulty('easy')" id="btn-easy" class="keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold tracking-wider text-slate-700 hover:text-amber-600 active:scale-95">
+          <i class="fa-solid fa-circle text-[8px] mr-1 text-green-500"></i> EASY [9x9]
+        </button>
+        <button onclick="setDifficulty('medium')" id="btn-medium" class="keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold tracking-wider text-slate-700 hover:text-amber-600 active:scale-95">
+          <i class="fa-solid fa-circle text-[8px] mr-1 text-blue-500"></i> MEDIUM [16x16]
+        </button>
+        <button onclick="setDifficulty('hard')" id="btn-hard" class="keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold tracking-wider text-slate-700 hover:text-amber-600 active:scale-95">
+          <i class="fa-solid fa-circle text-[8px] mr-1 text-red-500"></i> HARD [30x16]
+        </button>
+      </div>
+
+      <!-- Action Utilities -->
+      <div class="flex items-center gap-4">
+        <!-- Touch Mode Selector -->
+        <button id="touch-toggle" onclick="toggleTouchMode()" class="keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold text-slate-700 hover:text-amber-600 flex items-center gap-2">
+          <i id="touch-icon" class="fa-solid fa-hand-pointer text-amber-500"></i>
+          <span id="touch-text">TAP TO SCAN</span>
+        </button>
+
+        <!-- Face/Restart (styled as a keycap) -->
+        <button onclick="initGame()" class="keycap-unrevealed accent-red-key w-12 h-12 flex items-center justify-center text-white active:scale-95">
+          <span id="smiley-face" class="text-xl">😊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- LCD Dashboard Screen -->
+    <div class="w-full bg-slate-900 border border-slate-950 rounded-xl px-8 py-4 mb-4 flex items-center justify-around text-center shadow-md">
+      <div>
+        <div class="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest mb-1">Mines Counter</div>
+        <div class="font-mono-custom text-3xl font-bold text-amber-400 tracking-wider" id="mines-counter">000</div>
+      </div>
+      <div class="w-px h-10 bg-slate-800"></div>
+      <div>
+        <div class="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest mb-1">Session Timer</div>
+        <div class="font-mono-custom text-3xl font-bold text-emerald-400 tracking-wider" id="timer">000</div>
+      </div>
+    </div>
+
+    <!-- Board Container (Keyboard Plate) -->
+    <div class="w-full bg-[#dfd8c9] border-4 border-[#cfc6b0] rounded-2xl p-5 overflow-auto flex justify-center items-center shadow-inner grid-scroll">
+      <div id="board" class="grid gap-1.5 select-none bg-[#cfc6b0] p-2 rounded-xl">
+        <!-- Keycap Cells generated dynamically -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer Info -->
+  <footer class="w-full max-w-4xl text-center text-xs text-slate-500 mt-6 pt-4 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-2">
+    <div>
+      <span class="text-amber-700 font-bold">MekSweeper Custom Switch Co.</span> // Sound profile: Lubed Creamy thock
+    </div>
+    <div class="flex items-center gap-4 text-slate-600 font-semibold">
+      <span><i class="fa-solid fa-left-right-arrows mr-1"></i> Left-Click / Tap: Reveal</span>
+      <span><i class="fa-solid fa-flag mr-1 text-red-500"></i> Right-Click / Hold: Flag</span>
+    </div>
+  </footer>
+
+  <!-- Modal Template: Win / Loss Dialog -->
+  <div id="resultModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+    <div class="w-full max-w-sm mx-4 bg-white border-2 border-[#cfc6b0] rounded-2xl p-6 shadow-2xl text-center relative overflow-hidden" id="modal-container-style">
+      
+      <!-- Accent colors -->
+      <div class="absolute -top-12 -left-12 w-32 h-32 bg-amber-500/5 rounded-full blur-3xl"></div>
+      <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl"></div>
+
+      <!-- Icon -->
+      <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4 border" id="modal-icon-bg">
+        <i class="text-3xl" id="modal-icon"></i>
+      </div>
+
+      <!-- Header / Message -->
+      <h3 class="text-2xl font-extrabold tracking-wide uppercase mb-1" id="modal-title">BOARD STABILIZED</h3>
+      <p class="text-slate-500 text-sm mb-6" id="modal-desc">All hazardous switches safely isolated.</p>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="bg-slate-50 border border-slate-100 p-3 rounded-xl">
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Time Elapsed</div>
+          <div class="font-mono-custom text-xl font-bold text-amber-700" id="modal-time">00s</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-100 p-3 rounded-xl">
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Profile Set</div>
+          <div class="text-sm font-bold text-slate-700 mt-1 uppercase" id="modal-diff">Medium</div>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="flex flex-col gap-2">
+        <button onclick="initGame(); toggleModal('resultModal', false);" class="w-full py-3 rounded-xl font-bold tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer text-white shadow-md hover:brightness-105" id="modal-primary-btn">
+          <i class="fa-solid fa-rotate-right"></i> Assemble New Board
+        </button>
+        <button onclick="toggleModal('resultModal', false)" class="w-full py-2.5 rounded-xl text-slate-500 hover:text-slate-800 text-sm font-semibold hover:bg-slate-50 transition-all">
+          Close Status Window
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Template: Info/Tutorial Dialog -->
+  <div id="infoModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+    <div class="w-full max-w-md mx-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl text-left relative overflow-hidden">
+      <!-- Close Button -->
+      <button onclick="toggleModal('infoModal', false)" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 transition-colors">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+          <i class="fa-solid fa-circle-question text-amber-600"></i>
+        </div>
+        <h3 class="text-lg font-bold tracking-wide uppercase text-slate-800">Switch Mechanics</h3>
+      </div>
+
+      <div class="space-y-4 text-slate-600 text-sm leading-relaxed mb-6">
+        <div>
+          <strong class="text-slate-800">Clear Objective:</strong> Find all the keys that do not contain structural short-circuits (cloaked mines).
+        </div>
+        <div>
+          <strong class="text-slate-800">Switches & Control Inputs:</strong>
+          <ul class="list-disc pl-5 mt-1.5 space-y-1.5">
+            <li><span class="text-slate-900 font-bold">Left-Click</span> (or tap on touch screens) to press down a key and reveal its status.</li>
+            <li><span class="text-slate-900 font-bold">Right-Click</span>, hold, or toggle <span class="text-amber-700 font-semibold">TAP TO FLAG</span> on mobile screens to flag faulty circuits with warning keycaps.</li>
+            <li>Printed legend numbers signify the exact density of surrounding active mine contacts.</li>
+            <li>First-click safety automatically remaps the matrix upon initialization, guaranteeing your starting keystroke is always sound and isolated.</li>
+          </ul>
+        </div>
+        <div>
+          <strong class="text-slate-800">Creamy Sound Profile:</strong> Every click generates a dynamic, authentic lubricated linear switch clack sound built directly using pure synthesized sound waves! Try rapid clicking for a beautiful rolling layout acoustic sound.
+        </div>
+      </div>
+
+      <button onclick="toggleModal('infoModal', false)" class="w-full py-3 rounded-xl bg-amber-600 text-white hover:bg-amber-500 font-bold shadow-md transition-all text-center">
+        Initialize Custom Plate
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // System Configurations for difficulties
+    const CONFIGS = {
+      easy: { rows: 9, cols: 9, mines: 10 },
+      medium: { rows: 16, cols: 16, mines: 40 },
+      hard: { rows: 16, cols: 30, mines: 99 }
+    };
+
+    // Game variables
+    let currentDifficulty = 'medium';
+    let rows = 16;
+    let cols = 16;
+    let totalMines = 40;
+    
+    let board = [];
+    let isGameOver = false;
+    let firstClick = true;
+    let timerVal = 0;
+    let timerInterval = null;
+    let flagsPlaced = 0;
+
+    // Mobile mode toggle: 'reveal' or 'flag'
+    let touchMode = 'reveal'; 
+
+    // Web Audio Synthesizer for "Creamy Mechanical Keyboard Clack"
+    let audioCtx = null;
+
+    /**
+     * Synthesizes and plays a rich mechanical keypress sound.
+     * Uses a multi-oscillator pitch decay combined with noise to simulate lubed switches.
+     */
+    function playCreamyThock(isRelease = false) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        // Prevent sound synthesis if audio context gets suspended
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+
+        // 1. Deep "Thock" / Bottom-out sound (Subtle Triangle wave)
+        const thockOsc = audioCtx.createOscillator();
+        const thockGain = audioCtx.createGain();
+        thockOsc.type = 'triangle';
+        
+        // Slightly pitch shift release versus press
+        const baseFreq = isRelease ? 155 : 130;
+        thockOsc.frequency.setValueAtTime(baseFreq, now);
+        thockOsc.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+
+        thockGain.gain.setValueAtTime(0.4, now);
+        thockGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+        thockOsc.connect(thockGain);
+        thockGain.connect(audioCtx.destination);
+
+        // 2. High-Mid "Clack" of plastic housing contact (Sine Wave decay)
+        const clackOsc = audioCtx.createOscillator();
+        const clackGain = audioCtx.createGain();
+        clackOsc.type = 'sine';
+        
+        const clackFreq = isRelease ? 900 : 750;
+        clackOsc.frequency.setValueAtTime(clackFreq, now);
+        clackOsc.frequency.exponentialRampToValueAtTime(250, now + 0.03);
+
+        clackGain.gain.setValueAtTime(0.12, now);
+        clackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+        clackOsc.connect(clackGain);
+        clackGain.connect(audioCtx.destination);
+
+        // 3. High Frequency friction noise (Simulates lubed stabilizer or housing slide)
+        // Synthesizing sound using random buffer source
+        const bufferSize = audioCtx.sampleRate * 0.02; // ultra brief click noise
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buffer;
+
+        const noiseFilter = audioCtx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.value = 1800;
+        noiseFilter.Q.value = 4.0;
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.06, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+
+        noiseNode.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+
+        // Start synthesizers
+        thockOsc.start(now);
+        clackOsc.start(now);
+        noiseNode.start(now);
+
+        // Schedule safe cleanup
+        thockOsc.stop(now + 0.12);
+        clackOsc.stop(now + 0.05);
+        noiseNode.stop(now + 0.02);
+
+      } catch (err) {
+        // Fallback elegantly if browser limits Web Audio contexts before click interaction
+        console.log('Audio init delayed:', err);
+      }
+    }
+
+    // Initializer on window load
+    window.onload = function () {
+      setDifficulty('medium');
+    };
+
+    /**
+     * Sets the difficulty level configuration and UI button states.
+     */
+    function setDifficulty(level) {
+      currentDifficulty = level;
+      rows = CONFIGS[level].rows;
+      cols = CONFIGS[level].cols;
+      totalMines = CONFIGS[level].mines;
+
+      // Update button visual active/inactive states to look like custom keycap profiles
+      ['easy', 'medium', 'hard'].forEach(diff => {
+        const btn = document.getElementById(`btn-${diff}`);
+        
+        if (diff === level) {
+          btn.className = `keycap-unrevealed accent-red-key px-4 py-2.5 text-xs font-extrabold tracking-wider text-white active:scale-95`;
+        } else {
+          btn.className = `keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold tracking-wider text-slate-700 hover:text-amber-600 active:scale-95`;
+        }
+      });
+
+      // Play soft click to simulate toggle profile
+      playCreamyThock(false);
+
+      initGame();
+    }
+
+    /**
+     * Toggles between standard sweep/reveal click actions and marking flags.
+     */
+    function toggleTouchMode() {
+      const touchBtn = document.getElementById('touch-toggle');
+      const touchIcon = document.getElementById('touch-icon');
+      const touchText = document.getElementById('touch-text');
+
+      playCreamyThock(true);
+
+      if (touchMode === 'reveal') {
+        touchMode = 'flag';
+        touchBtn.className = "keycap-unrevealed accent-red-key px-4 py-2.5 text-xs font-extrabold text-white flex items-center gap-2";
+        touchIcon.className = "fa-solid fa-flag text-white";
+        touchText.innerText = "TAP TO FLAG";
+      } else {
+        touchMode = 'reveal';
+        touchBtn.className = "keycap-unrevealed accent-cream-key px-4 py-2.5 text-xs font-extrabold text-slate-700 hover:text-amber-600 flex items-center gap-2";
+        touchIcon.className = "fa-solid fa-hand-pointer text-amber-500";
+        touchText.innerText = "TAP TO SCAN";
+      }
+    }
+
+    /**
+     * Initializes a fresh play state, clears interval loops, resets state vectors, and sets up DOM.
+     */
+    function initGame() {
+      // Clear timers and status loops
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerVal = 0;
+      document.getElementById('timer').innerText = "000";
+      
+      isGameOver = false;
+      firstClick = true;
+      flagsPlaced = 0;
+      document.getElementById('mines-counter').innerText = formatCounter(totalMines);
+      document.getElementById('smiley-face').innerText = "😊";
+
+      buildCleanMatrix();
+      renderBoardGrid();
+    }
+
+    /**
+     * Builds standard internal board representation with empty safe cells.
+     */
+    function buildCleanMatrix() {
+      board = [];
+      for (let r = 0; r < rows; r++) {
+        let row = [];
+        for (let c = 0; c < cols; c++) {
+          row.push({
+            r: r,
+            c: c,
+            isMine: false,
+            isRevealed: false,
+            isFlagged: false,
+            neighborCount: 0
+          });
+        }
+        board.push(row);
+      }
+    }
+
+    /**
+     * Renders/Draws the Grid to the screen based on dimensions.
+     */
+    function renderBoardGrid() {
+      const boardElement = document.getElementById('board');
+      boardElement.innerHTML = '';
+      
+      // Update Tailwind grid columns style inline to handle custom sizes
+      boardElement.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      
+      // Scale keycap size depending on board profile for desktop & mobile viewport playability
+      let cellSizeClass = "w-11 h-11 text-base";
+      if (currentDifficulty === 'medium') {
+        cellSizeClass = "w-9 h-9 text-sm";
+      } else if (currentDifficulty === 'hard') {
+        cellSizeClass = "w-8 h-8 text-xs";
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          const cellButton = document.createElement('button');
+          cellButton.id = `cell-${r}-${c}`;
+          cellButton.className = `${cellSizeClass} flex items-center justify-center font-bold font-mono-custom transition-all duration-700 select-none cursor-pointer keycap-unrevealed`;
+          
+          // Left click event (standard scan action)
+          cellButton.addEventListener('mousedown', (e) => {
+            // Trigger keyboard mechanical thock immediately on mouse down for tactile feel
+            if (e.button === 0 && !cell.isRevealed) {
+              playCreamyThock(false);
+            }
+          });
+
+          cellButton.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleCellInteraction(r, c, false);
+          });
+
+          // Right click context menu (flag markers)
+          cellButton.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            playCreamyThock(true); // Flag uses slightly alternate spring bounce pitch click
+            handleCellInteraction(r, c, true);
+          });
+
+          // Support long-press touch action as dynamic flag option for mobile devices
+          let touchTimer;
+          cellButton.addEventListener('touchstart', (e) => {
+            playCreamyThock(false);
+            touchTimer = setTimeout(() => {
+              e.preventDefault();
+              playCreamyThock(true);
+              handleCellInteraction(r, c, true); 
+            }, 600); // 600ms hold
+          });
+          cellButton.addEventListener('touchend', () => {
+            clearTimeout(touchTimer);
+          });
+
+          boardElement.appendChild(cellButton);
+        }
+      }
+    }
+
+    /**
+     * Unified handler for processing cellular scan sequences (sweeps/flags).
+     */
+    function handleCellInteraction(r, c, forceFlag = false) {
+      if (isGameOver) return;
+
+      const cell = board[r][c];
+
+      // If flag mode toggle is active on mobile interface, treat left click as flag click
+      let isFlagAction = forceFlag || (touchMode === 'flag');
+
+      if (isFlagAction) {
+        toggleCellFlag(cell);
+      } else {
+        revealCell(r, c);
+      }
+    }
+
+    /**
+     * Toggles the presence of a flag on an unrevealed grid cell.
+     */
+    function toggleCellFlag(cell) {
+      if (cell.isRevealed) return;
+
+      const cellBtn = document.getElementById(`cell-${cell.r}-${cell.c}`);
+      
+      if (!cell.isFlagged) {
+        cell.isFlagged = true;
+        flagsPlaced++;
+        cellBtn.innerHTML = `<i class="fa-solid fa-flag text-red-500 animate-flag"></i>`;
+        cellBtn.classList.add('accent-red-key');
+      } else {
+        cell.isFlagged = false;
+        flagsPlaced--;
+        cellBtn.innerHTML = '';
+        cellBtn.classList.remove('accent-red-key');
+      }
+
+      // Update remaining mines count readout
+      const displayedCount = Math.max(0, totalMines - flagsPlaced);
+      document.getElementById('mines-counter').innerText = formatCounter(displayedCount);
+    }
+
+    /**
+     * Handles primary sweep calculations. Automatically handles first click safety and game start logic.
+     */
+    function revealCell(r, c) {
+      const cell = board[r][c];
+      if (cell.isRevealed || cell.isFlagged) return;
+
+      // START GAME TIMER & SECURE FIRST CLICK SAFETY
+      if (firstClick) {
+        firstClick = false;
+        deployMinesSafely(r, c);
+        startTimer();
+      }
+
+      cell.isRevealed = true;
+      const cellBtn = document.getElementById(`cell-${r}-${c}`);
+      
+      // Transition from keycap raised unrevealed profile to sunken flat profile
+      cellBtn.className = cellBtn.className.replace('keycap-unrevealed', 'keycap-revealed');
+
+      if (cell.isMine) {
+        // Boom! Trigger system short-circuit
+        triggerGameOver(false, r, c);
+        return;
+      }
+
+      // If neighbor count exists, draw styled number
+      if (cell.neighborCount > 0) {
+        cellBtn.innerHTML = `<span class="num-${cell.neighborCount}">${cell.neighborCount}</span>`;
+      } else {
+        // Cascade expansion (no adjacent mines found)
+        performCascade(r, c);
+      }
+
+      checkWinCondition();
+    }
+
+    /**
+     * First Click Safety System: Places mines dynamically after first click, ensuring safety of click zone.
+     * Guaranteed safe area of clicked cell + its direct 8 surrounding cells.
+     */
+    function deployMinesSafely(startRow, startCol) {
+      let minesPlaced = 0;
+
+      while (minesPlaced < totalMines) {
+        const randRow = Math.floor(Math.random() * rows);
+        const randCol = Math.floor(Math.random() * cols);
+
+        // Check if random target is inside safe zone boundary (startRow +/- 1, startCol +/- 1)
+        const isWithinSafeZone = Math.abs(randRow - startRow) <= 1 && Math.abs(randCol - startCol) <= 1;
+
+        if (!board[randRow][randCol].isMine && !isWithinSafeZone) {
+          board[randRow][randCol].isMine = true;
+          minesPlaced++;
+        }
+      }
+
+      // Calculate Neighbor counters based on newly deployed mines
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; r < rows && c < cols; c++) {
+          if (!board[r][c].isMine) {
+            board[r][c].neighborCount = countAdjacentMines(r, c);
+          }
+        }
+      }
+    }
+
+    /**
+     * Counts adjacent mines to a cell coordinate.
+     */
+    function countAdjacentMines(row, col) {
+      let count = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = row + dr;
+          const nc = col + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+            if (board[nr][nc].isMine) {
+              count++;
+            }
+          }
+        }
+      }
+      return count;
+    }
+
+    /**
+     * Cascade Reveal Logic: Iterative scan using queue to clear contiguous empty spaces.
+     */
+    function performCascade(startRow, startCol) {
+      const queue = [{ r: startRow, c: startCol }];
+
+      while (queue.length > 0) {
+        const current = queue.shift();
+
+        // Examine all 8 directions
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = current.r + dr;
+            const nc = current.c + dc;
+
+            // Validate boundaries
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+              const neighbor = board[nr][nc];
+
+              // Expand safe conditions
+              if (!neighbor.isRevealed && !neighbor.isMine && !neighbor.isFlagged) {
+                neighbor.isRevealed = true;
+                const cellBtn = document.getElementById(`cell-${nr}-${nc}`);
+                cellBtn.className = cellBtn.className.replace('keycap-unrevealed', 'keycap-revealed');
+
+                if (neighbor.neighborCount > 0) {
+                  cellBtn.innerHTML = `<span class="num-${neighbor.neighborCount}">${neighbor.neighborCount}</span>`;
+                } else {
+                  // Keep cascading for blank cells
+                  queue.push({ r: nr, c: nc });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Iterates matrix cells to verify game clear.
+     */
+    function checkWinCondition() {
+      let revealedSafeCount = 0;
+      const targetSafeCells = (rows * cols) - totalMines;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c].isRevealed && !board[r][c].isMine) {
+            revealedSafeCount++;
+          }
+        }
+      }
+
+      if (revealedSafeCount === targetSafeCells) {
+        triggerGameOver(true);
+      }
+    }
+
+    /**
+     * Triggers Game End visual sequences. Reveals missing threat lines and renders ending overlays.
+     */
+    function triggerGameOver(hasWon, triggerRow = -1, triggerCol = -1) {
+      isGameOver = true;
+      clearInterval(timerInterval);
+
+      // Smiley face updates
+      document.getElementById('smiley-face').innerText = hasWon ? "😎" : "💀";
+
+      // Loop through and reveal all mines with custom mechanical/switch failure styling
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          const cellBtn = document.getElementById(`cell-${r}-${c}`);
+
+          if (cell.isMine) {
+            cellBtn.className = cellBtn.className.replace('keycap-unrevealed', 'keycap-revealed');
+
+            // Set styling depending on cell condition
+            if (hasWon) {
+              // Win: Safe clean flag indicators
+              cellBtn.innerHTML = `<i class="fa-solid fa-flag text-emerald-500"></i>`;
+            } else {
+              // Loss: Flagged correctly vs detonated vs unflagged
+              if (r === triggerRow && c === triggerCol) {
+                // Detonator origin cell (High contrast explosive red keycaps)
+                cellBtn.innerHTML = `<i class="fa-solid fa-burst text-red-600 text-lg animate-ping"></i>`;
+                cellBtn.style.backgroundColor = '#fecaca';
+                cellBtn.style.borderColor = '#ef4444';
+              } else if (cell.isFlagged) {
+                // Correctly Flagged
+                cellBtn.innerHTML = `<i class="fa-solid fa-square-check text-emerald-600"></i>`;
+              } else {
+                // Missed Mine reveal
+                cellBtn.innerHTML = `<i class="fa-solid fa-bomb text-slate-500"></i>`;
+              }
+            }
+          } else {
+            // Flagged non-mine incorrectly
+            if (cell.isFlagged && !hasWon) {
+              cellBtn.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i>`;
+            }
+          }
+        }
+      }
+
+      // Render Modal overlay
+      setTimeout(() => {
+        showGameOverModal(hasWon);
+      }, 550);
+    }
+
+    /**
+     * Updates Modal structures with matching stats and visual color themes.
+     */
+    function showGameOverModal(hasWon) {
+      const container = document.getElementById('modal-container-style');
+      const iconBg = document.getElementById('modal-icon-bg');
+      const icon = document.getElementById('modal-icon');
+      const title = document.getElementById('modal-title');
+      const desc = document.getElementById('modal-desc');
+      const timeSpan = document.getElementById('modal-time');
+      const diffSpan = document.getElementById('modal-diff');
+      const primaryBtn = document.getElementById('modal-primary-btn');
+
+      timeSpan.innerText = `${timerVal}s`;
+      diffSpan.innerText = currentDifficulty;
+
+      if (hasWon) {
+        // Win design
+        container.style.borderColor = '#10b981'; // Cozy emerald green
+        iconBg.className = "w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4 border border-emerald-200 bg-emerald-50 text-emerald-600";
+        icon.className = "fa-solid fa-crown";
+        title.innerText = "Stabilized Successfully";
+        title.className = "text-2xl font-extrabold tracking-wide uppercase mb-1 text-emerald-700";
+        desc.innerText = "Plate remounted. All safe keycaps registered successfully.";
+        
+        primaryBtn.className = "w-full py-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 font-bold tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer";
+      } else {
+        // Loss design
+        container.style.borderColor = '#ef4444'; // Red alarm
+        iconBg.className = "w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4 border border-red-200 bg-red-50 text-red-600";
+        icon.className = "fa-solid fa-skull-crossbones";
+        title.innerText = "Matrix Short-Circuit";
+        title.className = "text-2xl font-extrabold tracking-wide uppercase mb-1 text-red-600";
+        desc.innerText = "A hidden contact triggered a feedback loop.";
+        
+        primaryBtn.className = "w-full py-3 rounded-xl bg-amber-600 text-white hover:bg-amber-500 font-bold tracking-wide flex items-center justify-center gap-2 transition-all cursor-pointer";
+      }
+
+      toggleModal('resultModal', true);
+    }
+
+    /**
+     * Starts interval tracking timer.
+     */
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerVal = 0;
+      timerInterval = setInterval(() => {
+        timerVal++;
+        if (timerVal > 999) timerVal = 999;
+        document.getElementById('timer').innerText = formatCounter(timerVal);
+      }, 1000);
+    }
+
+    /**
+     * Simple layout string pad helper.
+     */
+    function formatCounter(val) {
+      if (val < 10) return `00${val}`;
+      if (val < 100) return `0${val}`;
+      return `${val}`;
+    }
+
+    /**
+     * Interactive overlay transitions handler.
+     */
+    function toggleModal(modalId, isVisible) {
+      const modal = document.getElementById(modalId);
+      if (isVisible) {
+        modal.classList.remove('pointer-events-none', 'opacity-0');
+        modal.classList.add('opacity-100');
+      } else {
+        modal.classList.add('pointer-events-none', 'opacity-0');
+        modal.classList.remove('opacity-100');
+      }
+    }
+  </script>
+</body>
+</html>
